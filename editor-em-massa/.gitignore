@@ -1,0 +1,8 @@
+# Perfis, logos e temporários de quem usa: ficam só no computador
+dados/
+
+# Vídeos de entrada e saída
+entrada/
+saida/
+
+node_modules/

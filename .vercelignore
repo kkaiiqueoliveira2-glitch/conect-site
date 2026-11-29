@@ -25,3 +25,7 @@ package.json
 package-lock.json
 node_modules
 .github
+
+# Ferramenta interna de edição de vídeo: roda no computador de quem usa,
+# não faz parte do site
+editor-em-massa/

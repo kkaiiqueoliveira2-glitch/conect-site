@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Editor em Massa</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233ddc84'/%3E%3Cpath d='M12 9l11 7-11 7z' fill='%230b0f0d'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="barra">
+    <div class="marca"><span class="logo-app" aria-hidden="true"></span>Editor em Massa</div>
+    <div class="sistema" id="sistema">Verificando o FFmpeg…</div>
+  </header>
+
+  <main class="grade">
+    <!-- ======================================================= AJUSTES -->
+    <aside class="coluna" aria-label="Ajustes">
+      <section class="cartao">
+        <h2>Perfil</h2>
+        <div class="linha">
+          <select id="perfil-sel" aria-label="Perfil"></select>
+          <button type="button" id="perfil-novo" class="secundario">+ Novo</button>
+        </div>
+        <div id="perfil-form" class="form-perfil">
+          <label>Nome<input type="text" data-perfil="nome" maxlength="80" autocomplete="off"></label>
+          <label>@ do perfil<input type="text" data-perfil="arroba" maxlength="60" autocomplete="off" placeholder="sem o @"></label>
+          <label class="check"><input type="checkbox" data-perfil="verificado"> Mostrar selo azul</label>
+          <div class="imagens">
+            <div class="imagem" data-tipo="avatar">
+              <div class="miniatura redonda" id="mini-avatar"></div>
+              <div>
+                <strong>Foto</strong>
+                <label class="botao-arquivo">Enviar<input type="file" accept="image/png,image/jpeg,image/webp" data-upload="avatar"></label>
+                <button type="button" class="link" data-remover="avatar">remover</button>
+              </div>
+            </div>
+            <div class="imagem" data-tipo="logo">
+              <div class="miniatura xadrez" id="mini-logo"></div>
+              <div>
+                <strong>Marca d'água</strong>
+                <label class="botao-arquivo">Enviar<input type="file" accept="image/png,image/jpeg,image/webp" data-upload="logo"></label>
+                <button type="button" class="link" data-remover="logo">remover</button>
+              </div>
+            </div>
+          </div>
+          <p class="dica">Use PNG com fundo transparente na marca d'água.</p>
+          <button type="button" id="perfil-excluir" class="link perigo">Excluir este perfil</button>
+        </div>
+      </section>
+
+      <section class="cartao">
+        <h2>Layout</h2>
+        <div class="segmentado" role="radiogroup" aria-label="Modo">
+          <label><input type="radio" name="modo" value="post" data-cfg="modo"><span>Post com frase</span></label>
+          <label><input type="radio" name="modo" value="tela" data-cfg="modo"><span>Tela cheia</span></label>
+        </div>
+        <label>Encaixe do vídeo
+          <select data-cfg="ajuste">
+            <option value="cobrir">Preencher (corta as sobras)</option>
+            <option value="conter">Inteiro (sobra com a cor do fundo)</option>
+            <option value="desfocar">Inteiro com fundo desfocado</option>
+          </select>
+        </label>
+        <div class="duas" data-somente="post">
+          <label>Fundo<input type="color" data-cfg="corFundo"></label>
+          <label>Texto<input type="color" data-cfg="corTexto"></label>
+          <label>@ e detalhes<input type="color" data-cfg="corSecundaria"></label>
+          <label class="check"><input type="checkbox" data-cfg="negritoFrase"> Frase em negrito</label>
+        </div>
+        <label data-somente="post">Altura do vídeo <output data-saida="alturaVideo"></output>
+          <input type="range" min="600" max="1700" step="10" data-cfg="alturaVideo">
+        </label>
+        <label data-somente="post">Posição vertical <output data-saida="deslocamento"></output>
+          <input type="range" min="-700" max="700" step="10" data-cfg="deslocamento">
+        </label>
+        <label data-somente="post">Tamanho da frase <output data-saida="tamFrase"></output>
+          <input type="range" min="28" max="80" step="1" data-cfg="tamFrase">
+        </label>
+        <label data-somente="post">Margem <output data-saida="margem"></output>
+          <input type="range" min="20" max="120" step="2" data-cfg="margem">
+        </label>
+        <p class="dica" data-somente="tela">No modo tela cheia as frases não aparecem no vídeo, só na legenda.</p>
+      </section>
+
+      <section class="cartao">
+        <h2>Marca d'água</h2>
+        <label class="check"><input type="checkbox" data-cfg="marca.ativa"> Aplicar marca d'água</label>
+        <label>Posição
+          <select data-cfg="marca.posicao">
+            <option value="sup-esq">Em cima, à esquerda</option>
+            <option value="sup-centro">Em cima, no centro</option>
+            <option value="sup-dir">Em cima, à direita</option>
+            <option value="meio-esq">No meio, à esquerda</option>
+            <option value="meio-centro">No centro</option>
+            <option value="meio-dir">No meio, à direita</option>
+            <option value="inf-esq">Embaixo, à esquerda</option>
+            <option value="inf-centro">Embaixo, no centro</option>
+            <option value="inf-dir">Embaixo, à direita</option>
+          </select>
+        </label>
+        <label>Tamanho <output data-saida="marca.largura"></output>
+          <input type="range" min="5" max="70" step="1" data-cfg="marca.largura">
+        </label>
+        <label>Opacidade <output data-saida="marca.opacidade"></output>
+          <input type="range" min="10" max="100" step="1" data-cfg="marca.opacidade">
+        </label>
+        <label>Distância da borda <output data-saida="marca.margem"></output>
+          <input type="range" min="0" max="160" step="2" data-cfg="marca.margem">
+        </label>
+      </section>
+
+      <section class="cartao">
+        <h2>Saída</h2>
+        <label>Pasta de saída
+          <span class="linha"><input type="text" id="pasta-saida" spellcheck="false"><button type="button" class="secundario" id="abrir-saida" title="Abrir a pasta">Abrir</button></span>
+        </label>
+        <div class="duas">
+          <label>Qualidade
+            <select data-cfg="crf">
+              <option value="18">Máxima</option>
+              <option value="20">Alta</option>
+              <option value="23">Boa (arquivo menor)</option>
+            </select>
+          </label>
+          <label>Quadros por segundo
+            <select data-cfg="fps">
+              <option value="30">30</option>
+              <option value="60">60</option>
+              <option value="25">25</option>
+              <option value="24">24</option>
+            </select>
+          </label>
+          <label>Cortar em (segundos)
+            <input type="number" min="0" max="900" step="1" data-cfg="duracaoMax" title="0 = não cortar">
+          </label>
+          <label>Ao mesmo tempo
+            <select id="paralelo">
+              <option value="1">1 vídeo</option>
+              <option value="2">2 vídeos</option>
+              <option value="3">3 vídeos</option>
+              <option value="4">4 vídeos</option>
+            </select>
+          </label>
+        </div>
+        <label>Processador
+          <select data-cfg="codificador" id="codificador">
+            <option value="auto">Automático</option>
+            <option value="cpu">Processador (CPU)</option>
+            <option value="nvidia">Placa NVIDIA</option>
+          </select>
+        </label>
+        <label>Legenda padrão
+          <textarea data-cfg="legendaPadrao" rows="3" spellcheck="false"></textarea>
+        </label>
+        <p class="dica">Use <code>{frase}</code>, <code>{arroba}</code> e <code>{nome}</code>. Sai no arquivo de legendas (CSV).</p>
+        <p class="dica">Os vídeos saem sem os metadados do arquivo original.</p>
+      </section>
+    </aside>
+
+    <!-- ======================================================= PRÉVIA -->
+    <section class="coluna coluna-previa" aria-label="Prévia">
+      <div class="cartao previa">
+        <div class="cab-cartao">
+          <h2>Prévia</h2>
+          <span class="dica" id="previa-nome">Nenhum vídeo selecionado</span>
+        </div>
+        <div class="tela">
+          <canvas id="previa" width="1080" height="1920"></canvas>
+          <video id="previa-video" controls playsinline hidden></video>
+        </div>
+        <div class="acoes">
+          <button type="button" id="btn-previa-video" class="secundario">Prévia em vídeo (5s)</button>
+          <button type="button" id="btn-previa-imagem" class="secundario" hidden>Voltar à imagem</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================= VÍDEOS -->
+    <section class="coluna coluna-lista" aria-label="Vídeos">
+      <div class="cartao">
+        <div class="cab-cartao">
+          <h2>Vídeos <span class="contador" id="contador"></span></h2>
+        </div>
+
+        <div class="zona-envio" id="zona-envio">
+          <div class="linha">
+            <label class="botao-arquivo principal">Adicionar vídeos<input type="file" id="arquivos-video" multiple accept="video/*,.mp4,.mov,.m4v,.webm,.mkv,.avi"></label>
+            <label class="botao-arquivo secundario">Adicionar pasta<input type="file" id="arquivos-pasta" webkitdirectory multiple></label>
+          </div>
+          <p class="dica">Selecione vários de uma vez (Ctrl+A) ou arraste arquivos e pastas para cá. Eles são copiados para a pasta de entrada.</p>
+          <div class="envio" id="envio" hidden>
+            <div class="envio-texto"><span id="envio-texto">Enviando…</span><span id="envio-porcento">0%</span></div>
+            <div class="progresso"><div class="progresso-barra" id="envio-barra"></div></div>
+          </div>
+        </div>
+
+        <label>Pasta de entrada
+          <span class="linha">
+            <input type="text" id="pasta-entrada" spellcheck="false">
+            <button type="button" class="secundario" id="btn-atualizar">Carregar</button>
+            <button type="button" class="secundario" id="abrir-entrada" title="Abrir a pasta">Abrir</button>
+          </span>
+        </label>
+
+        <details class="frases">
+          <summary>Colar frases em lote</summary>
+          <textarea id="frases-lote" rows="5" placeholder="Uma frase por linha. Elas vão para os vídeos marcados, na ordem da lista."></textarea>
+          <div class="linha">
+            <label class="check"><input type="checkbox" id="frases-repetir" checked> Repetir se faltar frase</label>
+            <label class="check"><input type="checkbox" id="frases-embaralhar"> Embaralhar</label>
+          </div>
+          <div class="linha">
+            <button type="button" class="secundario" id="btn-aplicar-frases">Aplicar nos marcados</button>
+            <button type="button" class="link" id="btn-limpar-frases">Apagar frases dos marcados</button>
+          </div>
+        </details>
+
+        <div class="tabela-rolagem">
+          <table class="tabela">
+            <thead>
+              <tr>
+                <th class="col-check"><input type="checkbox" id="marcar-todos" aria-label="Marcar todos" checked></th>
+                <th>Vídeo</th>
+                <th class="col-frase">Frase</th>
+                <th class="col-status">Status</th>
+              </tr>
+            </thead>
+            <tbody id="lista"></tbody>
+          </table>
+          <p class="vazio" id="lista-vazia">Clique em <strong>Adicionar vídeos</strong> ou arraste os arquivos para esta tela.</p>
+        </div>
+      </div>
+
+      <div class="cartao producao">
+        <div class="metricas">
+          <div><span class="numero" id="m-prontos">0</span><span class="rotulo">prontos</span></div>
+          <div><span class="numero" id="m-velocidade">0</span><span class="rotulo">vídeos/min</span></div>
+          <div><span class="numero" id="m-restante">–</span><span class="rotulo">tempo restante</span></div>
+          <div><span class="numero" id="m-erros">0</span><span class="rotulo">com erro</span></div>
+        </div>
+        <div class="progresso" aria-hidden="true"><div class="progresso-barra" id="m-barra"></div></div>
+        <div class="acoes">
+          <button type="button" id="btn-processar" class="principal">Processar marcados</button>
+          <button type="button" id="btn-pausar" class="secundario" disabled>Pausar</button>
+          <button type="button" id="btn-parar" class="perigo" disabled>Parar</button>
+        </div>
+        <div class="acoes">
+          <button type="button" id="btn-csv" class="secundario">Baixar legendas (CSV)</button>
+          <button type="button" id="btn-limpar-fila" class="link">Limpar concluídos</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="aviso" id="aviso" role="status" aria-live="polite" hidden></div>
+  <div class="soltar" id="soltar" hidden><div>Solte para adicionar os vídeos</div></div>
+
+  <canvas id="trabalho-base" width="1080" height="1920" hidden></canvas>
+  <canvas id="trabalho-topo" width="1080" height="1920" hidden></canvas>
+
+  <script src="desenho.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

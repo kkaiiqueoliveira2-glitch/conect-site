@@ -1,0 +1,2 @@
+# O Prompt de Comando do Windows lê .bat com quebra de linha CRLF
+*.bat text eol=crlf
