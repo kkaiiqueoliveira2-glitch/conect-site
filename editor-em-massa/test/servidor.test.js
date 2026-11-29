@@ -140,6 +140,35 @@ test('fluxo completo: perfil, lista, camadas, fila e vídeo pronto', async () =>
   assert.deepEqual((await chamar('GET', '/api/perfis')).dados, []);
 });
 
+test('recebe vários vídeos enviados pela tela, sem sobrescrever nem sair da pasta', async () => {
+  await chamar('PUT', '/api/ajustes', { pastaEntrada: entrada });
+  const conteudo = fs.readFileSync(path.join(entrada, 'clipe 1.mp4'));
+  const enviar = (nome, corpo = conteudo) => chamar('POST', `/api/videos/enviar?nome=${encodeURIComponent(nome)}`, corpo, 'application/octet-stream');
+
+  const primeiro = await enviar('novo clipe.MP4');
+  assert.equal(primeiro.status, 200, JSON.stringify(primeiro.dados));
+  assert.equal(primeiro.dados.nome, 'novo clipe.mp4');
+  assert.equal(Buffer.compare(fs.readFileSync(primeiro.dados.caminho), conteudo), 0, 'o arquivo tem que chegar inteiro');
+
+  const repetido = await enviar('novo clipe.mp4');
+  assert.equal(repetido.dados.nome, 'novo clipe (2).mp4');
+
+  const fuga = await enviar('../../fora.mp4');
+  assert.equal(path.dirname(fuga.dados.caminho), entrada, 'o nome não pode tirar o arquivo da pasta de entrada');
+  const fugaWindows = await enviar('..\\..\\fora2.mp4');
+  assert.equal(path.dirname(fugaWindows.dados.caminho), entrada);
+
+  const naoVideo = await enviar('planilha.xlsx', Buffer.from('oi'));
+  assert.equal(naoVideo.status, 400);
+  assert.match(naoVideo.dados.erro, /não é um vídeo/);
+
+  const nomes = fs.readdirSync(entrada);
+  assert.ok(!nomes.some((n) => n.endsWith('.enviando')), 'não pode sobrar arquivo pela metade');
+  const lista = (await chamar('POST', '/api/videos/listar', { pasta: entrada })).dados.videos.map((v) => v.nome);
+  for (const esperado of ['novo clipe.mp4', 'novo clipe (2).mp4', 'fora.mp4', 'fora2.mp4']) assert.ok(lista.includes(esperado), `faltou ${esperado}`);
+  assert.equal((await sondar(primeiro.dados.caminho)).temVideo, true);
+});
+
 test('pasta que não existe dá erro claro', async () => {
   const r = await chamar('POST', '/api/videos/listar', { pasta: path.join(raiz, 'nao-existe') });
   assert.equal(r.status, 400);

@@ -235,6 +235,23 @@ button.perigo:hover:not(:disabled) { background: #2a1414; }
 .progresso { height: 8px; background: var(--cartao-2); border-radius: 8px; overflow: hidden; border: 1px solid var(--borda); }
 .progresso-barra { height: 100%; width: 0; background: var(--acento); transition: width .5s; }
 
+/* ---------------------------------------------------------------- envio de arquivos */
+
+.zona-envio { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px dashed var(--borda); border-radius: 10px; background: var(--cartao-2); }
+.zona-envio .botao-arquivo { position: relative; justify-content: center; align-items: center; min-height: 40px; padding: 8px 16px; border-radius: 8px; margin: 0; font-size: 14px; flex: 0 1 auto; }
+.zona-envio .botao-arquivo.principal { background: var(--acento); color: #06130c; }
+.zona-envio .botao-arquivo.secundario { background: var(--cartao); border: 1px solid var(--borda); color: var(--texto); }
+.zona-envio .botao-arquivo.ocupado { opacity: .5; pointer-events: none; }
+.envio { display: flex; flex-direction: column; gap: 6px; }
+.envio-texto { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--texto-2); font-variant-numeric: tabular-nums; }
+.envio-texto span:first-child { overflow-wrap: anywhere; }
+
+.soltar {
+  position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; pointer-events: none;
+  background: rgba(11, 15, 13, .82); border: 3px dashed var(--acento);
+}
+.soltar div { font-size: 24px; font-weight: 700; color: var(--acento); padding: 16px 24px; background: var(--cartao); border-radius: 12px; border: 1px solid var(--borda); }
+
 /* ---------------------------------------------------------------- aviso */
 
 .aviso {

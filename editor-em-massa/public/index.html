@@ -182,6 +182,19 @@
         <div class="cab-cartao">
           <h2>Vídeos <span class="contador" id="contador"></span></h2>
         </div>
+
+        <div class="zona-envio" id="zona-envio">
+          <div class="linha">
+            <label class="botao-arquivo principal">Adicionar vídeos<input type="file" id="arquivos-video" multiple accept="video/*,.mp4,.mov,.m4v,.webm,.mkv,.avi"></label>
+            <label class="botao-arquivo secundario">Adicionar pasta<input type="file" id="arquivos-pasta" webkitdirectory multiple></label>
+          </div>
+          <p class="dica">Selecione vários de uma vez (Ctrl+A) ou arraste arquivos e pastas para cá. Eles são copiados para a pasta de entrada.</p>
+          <div class="envio" id="envio" hidden>
+            <div class="envio-texto"><span id="envio-texto">Enviando…</span><span id="envio-porcento">0%</span></div>
+            <div class="progresso"><div class="progresso-barra" id="envio-barra"></div></div>
+          </div>
+        </div>
+
         <label>Pasta de entrada
           <span class="linha">
             <input type="text" id="pasta-entrada" spellcheck="false">
@@ -215,7 +228,7 @@
             </thead>
             <tbody id="lista"></tbody>
           </table>
-          <p class="vazio" id="lista-vazia">Coloque os vídeos na pasta de entrada e clique em <strong>Carregar</strong>.</p>
+          <p class="vazio" id="lista-vazia">Clique em <strong>Adicionar vídeos</strong> ou arraste os arquivos para esta tela.</p>
         </div>
       </div>
 
@@ -241,6 +254,7 @@
   </main>
 
   <div class="aviso" id="aviso" role="status" aria-live="polite" hidden></div>
+  <div class="soltar" id="soltar" hidden><div>Solte para adicionar os vídeos</div></div>
 
   <canvas id="trabalho-base" width="1080" height="1920" hidden></canvas>
   <canvas id="trabalho-topo" width="1080" height="1920" hidden></canvas>

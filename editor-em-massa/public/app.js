@@ -662,6 +662,142 @@
     desenharPrevia();
   }
 
+  // ------------------------------------------------------------ enviar vários arquivos
+
+  const EXT_VIDEO = /\.(mp4|mov|m4v|webm|mkv|avi)$/i;
+
+  function enviarUm(arquivo, aoProgredir) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `/api/videos/enviar?nome=${encodeURIComponent(arquivo.name)}`);
+      xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+      xhr.upload.onprogress = (e) => aoProgredir(e.loaded);
+      xhr.onload = () => {
+        let dados = null;
+        try {
+          dados = JSON.parse(xhr.responseText);
+        } catch {
+          // resposta sem JSON
+        }
+        if (xhr.status >= 200 && xhr.status < 300) resolve(dados);
+        else reject(new Error((dados && dados.erro) || `Erro ${xhr.status}`));
+      };
+      xhr.onerror = () => reject(new Error('A conexão com o programa caiu durante o envio.'));
+      xhr.send(arquivo);
+    });
+  }
+
+  function mostrarEnvio(texto, fracao) {
+    $('#envio').hidden = false;
+    $('#envio-texto').textContent = texto;
+    const pct = Math.max(0, Math.min(100, Math.round(fracao * 100)));
+    $('#envio-porcento').textContent = `${pct}%`;
+    $('#envio-barra').style.width = `${pct}%`;
+  }
+
+  async function enviarArquivos(lista) {
+    const arquivos = Array.from(lista || []);
+    if (!arquivos.length) return;
+    if (estado.enviando) return avisar('Espere o envio atual terminar.', true);
+    const videos = arquivos.filter((f) => EXT_VIDEO.test(f.name));
+    const ignorados = arquivos.length - videos.length;
+    if (!videos.length) return avisar('Nenhum vídeo nos arquivos escolhidos. O programa aceita mp4, mov, m4v, webm, mkv e avi.', true);
+
+    estado.enviando = true;
+    for (const el of $$('.zona-envio .botao-arquivo')) el.classList.add('ocupado');
+    const pasta = $('#pasta-entrada').value.trim();
+    if (pasta) await salvarAjustes({ pastaEntrada: pasta });
+
+    const totalBytes = videos.reduce((s, f) => s + (f.size || 0), 0) || 1;
+    let jaEnviado = 0;
+    let ok = 0;
+    const falhas = [];
+    for (let i = 0; i < videos.length; i++) {
+      const f = videos[i];
+      const rotulo = `Enviando ${i + 1} de ${videos.length}: ${f.name}`;
+      mostrarEnvio(rotulo, jaEnviado / totalBytes);
+      try {
+        await enviarUm(f, (carregado) => mostrarEnvio(rotulo, (jaEnviado + carregado) / totalBytes));
+        ok++;
+      } catch (e) {
+        falhas.push(`${f.name}: ${e.message}`);
+      }
+      jaEnviado += f.size || 0;
+    }
+    mostrarEnvio(`${ok} de ${videos.length} enviados`, 1);
+
+    estado.enviando = false;
+    for (const el of $$('.zona-envio .botao-arquivo')) el.classList.remove('ocupado');
+    await carregarVideos();
+    setTimeout(() => {
+      if (!estado.enviando) $('#envio').hidden = true;
+    }, 2500);
+
+    const partes = [`${ok} vídeo(s) adicionado(s).`];
+    if (ignorados) partes.push(`${ignorados} arquivo(s) ignorado(s) por não serem vídeo.`);
+    if (falhas.length) partes.push(`Falharam: ${falhas.slice(0, 3).join('; ')}${falhas.length > 3 ? '…' : ''}`);
+    avisar(partes.join(' '), falhas.length > 0);
+  }
+
+  /** Arquivos de um arrastar e soltar, entrando nas pastas. Precisa ler os itens antes de qualquer await. */
+  async function arquivosDoArraste(dt) {
+    const entradas = Array.from(dt.items || [])
+      .filter((i) => i.kind === 'file')
+      .map((i) => (i.webkitGetAsEntry ? i.webkitGetAsEntry() : null))
+      .filter(Boolean);
+    const soltos = Array.from(dt.files || []);
+    if (!entradas.length) return soltos;
+    const saida = [];
+    async function visitar(entrada) {
+      if (entrada.isFile) saida.push(await new Promise((ok, erro) => entrada.file(ok, erro)));
+      else if (entrada.isDirectory) {
+        const leitor = entrada.createReader();
+        let lote;
+        do {
+          lote = await new Promise((ok, erro) => leitor.readEntries(ok, erro));
+          for (const e of lote) await visitar(e);
+        } while (lote.length);
+      }
+    }
+    for (const e of entradas) {
+      try {
+        await visitar(e);
+      } catch {
+        // pasta sem permissão de leitura: segue com o resto
+      }
+    }
+    return saida;
+  }
+
+  function ligarArrastar() {
+    const camada = $('#soltar');
+    let profundidade = 0;
+    const temArquivos = (e) => Array.from((e.dataTransfer && e.dataTransfer.types) || []).includes('Files');
+    window.addEventListener('dragenter', (e) => {
+      if (!temArquivos(e)) return;
+      e.preventDefault();
+      profundidade++;
+      camada.hidden = false;
+    });
+    window.addEventListener('dragover', (e) => {
+      if (!temArquivos(e)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+    });
+    window.addEventListener('dragleave', (e) => {
+      if (!temArquivos(e)) return;
+      profundidade = Math.max(0, profundidade - 1);
+      if (!profundidade) camada.hidden = true;
+    });
+    window.addEventListener('drop', (e) => {
+      if (!temArquivos(e) && !(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length)) return;
+      e.preventDefault();
+      profundidade = 0;
+      camada.hidden = true;
+      arquivosDoArraste(e.dataTransfer).then(enviarArquivos);
+    });
+  }
+
   // ------------------------------------------------------------ fila
 
   async function processar() {
@@ -834,6 +970,15 @@
     }
     for (const el of $$('[data-upload]')) el.addEventListener('change', () => enviarImagem(el));
     for (const el of $$('[data-remover]')) el.addEventListener('click', () => removerImagem(el.dataset.remover));
+
+    for (const id of ['#arquivos-video', '#arquivos-pasta']) {
+      $(id).addEventListener('change', (e) => {
+        const arquivos = Array.from(e.target.files || []);
+        e.target.value = '';
+        enviarArquivos(arquivos);
+      });
+    }
+    ligarArrastar();
 
     $('#btn-atualizar').addEventListener('click', carregarVideos);
     $('#pasta-entrada').addEventListener('keydown', (e) => {

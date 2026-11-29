@@ -28,6 +28,7 @@ const RAIZ = __dirname;
 const PUBLICO = path.join(RAIZ, 'public');
 const EXT_VIDEO = new Set(['.mp4', '.mov', '.m4v', '.webm', '.mkv', '.avi']);
 const FPS_VALIDOS = new Set([24, 25, 30, 50, 60]);
+const LIMITE_VIDEO = 8 * 1024 * 1024 * 1024; // 8 GB por arquivo
 const DOIS_DIAS = 2 * 24 * 60 * 60 * 1000;
 
 class ErroHttp extends Error {
@@ -174,6 +175,18 @@ function criarApp({ dados = process.env.DADOS_DIR || path.join(RAIZ, 'dados'), p
     return caminho;
   }
 
+  /** Nome livre na pasta: "clipe.mp4" já existe vira "clipe (2).mp4". */
+  function nomeLivre(pasta, nomeOriginal) {
+    const { name, ext } = path.parse(nomeOriginal);
+    const base = name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').trim().slice(0, 150) || 'video';
+    let candidato = path.join(pasta, `${base}${ext.toLowerCase()}`);
+    let n = 2;
+    while (fs.existsSync(candidato) || fs.existsSync(`${candidato}.enviando`)) {
+      candidato = path.join(pasta, `${base} (${n++})${ext.toLowerCase()}`);
+    }
+    return candidato;
+  }
+
   function nomeSaida(pastaSaida, nomeEntrada, prefixo, reservados) {
     const base = path.parse(nomeEntrada).name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').slice(0, 120) || 'video';
     const pre = prefixo ? `${limparArroba(prefixo)}_` : '';
@@ -275,6 +288,28 @@ function criarApp({ dados = process.env.DADOS_DIR || path.join(RAIZ, 'dados'), p
     ['POST', /^\/api\/videos\/listar$/, async (req) => {
       const corpo = await lerJson(req);
       return listarVideos(corpo.pasta || ajustes.pastaEntrada);
+    }],
+    // Recebe um vídeo escolhido ou arrastado na tela e grava na pasta de entrada.
+    // O arquivo vai direto para o disco (sem passar inteiro pela memória) e só
+    // ganha o nome final quando chegou completo.
+    ['POST', /^\/api\/videos\/enviar$/, async (req, res, m, url) => {
+      const nomeOriginal = path.basename(String(url.searchParams.get('nome') || '').replace(/\\/g, '/'));
+      if (!EXT_VIDEO.has(path.extname(nomeOriginal).toLowerCase())) {
+        req.resume();
+        throw new ErroHttp(400, `"${nomeOriginal || 'arquivo'}" não é um vídeo aceito (mp4, mov, m4v, webm, mkv ou avi).`);
+      }
+      const pasta = path.resolve(ajustes.pastaEntrada);
+      try {
+        fs.mkdirSync(pasta, { recursive: true });
+      } catch {
+        req.resume();
+        throw new ErroHttp(400, `Não consegui criar a pasta de entrada: ${pasta}`);
+      }
+      const destino = nomeLivre(pasta, nomeOriginal);
+      const temporario = `${destino}.enviando`;
+      await gravarCorpo(req, temporario, LIMITE_VIDEO);
+      fs.renameSync(temporario, destino);
+      return { caminho: destino, nome: path.basename(destino) };
     }],
     ['GET', /^\/api\/quadro$/, async (req, res, m, url) => {
       enviarArquivo(req, res, await quadro(url.searchParams.get('caminho')), 'image/jpeg');
@@ -458,6 +493,40 @@ function lerCorpo(req, limite) {
     });
     req.on('end', () => resolve(Buffer.concat(partes)));
     req.on('error', reject);
+  });
+}
+
+/** Grava o corpo da requisição direto num arquivo. Se o envio falhar ou passar do limite, apaga o pedaço. */
+function gravarCorpo(req, destino, limite) {
+  return new Promise((resolve, reject) => {
+    const saida = fs.createWriteStream(destino);
+    let total = 0;
+    let terminou = false;
+    const falhar = (e) => {
+      if (terminou) return;
+      terminou = true;
+      req.unpipe(saida);
+      saida.destroy();
+      fs.rm(destino, { force: true }, () => reject(e));
+    };
+    req.on('data', (d) => {
+      total += d.length;
+      if (total > limite) {
+        falhar(new ErroHttp(413, 'Arquivo grande demais (o máximo é 8 GB por vídeo).'));
+        req.destroy();
+      }
+    });
+    req.on('error', falhar);
+    req.on('close', () => {
+      if (!req.complete) falhar(new ErroHttp(400, 'O envio foi interrompido.'));
+    });
+    saida.on('error', (e) => falhar(new ErroHttp(500, `Não consegui gravar o arquivo: ${e.message}`)));
+    saida.on('finish', () => {
+      if (terminou) return;
+      terminou = true;
+      resolve(total);
+    });
+    req.pipe(saida);
   });
 }
 

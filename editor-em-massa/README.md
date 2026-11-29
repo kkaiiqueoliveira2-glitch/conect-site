@@ -30,8 +30,13 @@ Roda no próprio computador. Não precisa de internet depois de instalado e não
 
 1. **Perfil.** Clique em **+ Novo** e preencha o nome e o @. Marque o selo se quiser e envie a **foto** e a **marca d'água**, de preferência um PNG com fundo transparente.
    Cada perfil guarda o seu próprio layout. Trocou de perfil, trocou o visual.
-2. **Vídeos.** Coloque os vídeos na pasta `entrada` (o botão **Abrir** abre essa pasta) e clique em **Carregar**.
-   Também dá para colar o caminho de qualquer outra pasta.
+2. **Vídeos.** São três jeitos de mandar vários vídeos de uma vez:
+   - **Adicionar vídeos:** abre a janela do Windows. Selecione quantos quiser, com Ctrl+A, Ctrl+clique ou Shift+clique;
+   - **Adicionar pasta:** pega todos os vídeos de uma pasta. O que não for vídeo é ignorado;
+   - **arrastar e soltar:** arraste arquivos ou pastas do Explorador para cima da tela.
+
+   Os vídeos são copiados para a pasta `entrada` e entram na lista já marcados. Nome repetido não sobrescreve: vira `clipe (2).mp4`.
+   Também dá para colocar os vídeos direto na pasta (o botão **Abrir** abre a pasta) e clicar em **Carregar**.
 3. **Frases.** Digite direto na lista ou use **Colar frases em lote**: uma por linha, aplicadas nos vídeos marcados, na ordem.
    Dá para repetir quando faltar frase e embaralhar.
 4. **Layout.** Escolha entre *Post com frase* e *Tela cheia*, o encaixe do vídeo, as cores, a altura do vídeo, a posição e o tamanho da frase.
